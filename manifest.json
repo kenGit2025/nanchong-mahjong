@@ -1,0 +1,14 @@
+{
+  "name": "南充麻将指导",
+  "short_name": "麻将指导",
+  "description": "南充麻将实时出牌指导，支持暗七对、清一色、四大对",
+  "start_url": "./mahjong.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d5c2e",
+  "theme_color": "#0d5c2e",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

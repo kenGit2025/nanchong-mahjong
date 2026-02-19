@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d5c2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>南充麻将指导</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'PingFang SC','Microsoft YaHei',sans-serif;background:#0d5c2e;color:#fff;min-height:100vh;user-select:none}
+.container{max-width:620px;margin:0 auto;padding:8px}
+h1{text-align:center;font-size:22px;padding:10px 0;text-shadow:1px 1px 3px rgba(0,0,0,.5)}
+.section{background:rgba(0,0,0,.2);border-radius:10px;padding:10px;margin:6px 0}
+.section-title{font-size:13px;color:#a8d8a8;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.tile{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:40px;height:54px;background:linear-gradient(145deg,#f5f0e1,#e8dcc8);border-radius:5px;margin:2px;cursor:pointer;box-shadow:1px 2px 3px rgba(0,0,0,.3);border:1px solid #d4c9a8;transition:transform .1s}
+.tile:hover{transform:translateY(-3px)}
+.tile:active{transform:translateY(0)}
+.tile .num{font-size:17px;font-weight:bold;line-height:1}
+.tile .suit{font-size:11px;line-height:1}
+.tile.wan .num,.tile.wan .suit{color:#1a5276}
+.tile.tiao .num,.tile.tiao .suit{color:#1e8449}
+.tile.tong .num,.tile.tong .suit{color:#c0392b}
+.tile.selected{background:linear-gradient(145deg,#ffeaa7,#fdcb6e);border-color:#f39c12;box-shadow:0 0 6px rgba(243,156,18,.6)}
+.tile.recommend{background:linear-gradient(145deg,#ff7675,#d63031);border-color:#e74c3c;box-shadow:0 0 8px rgba(231,76,60,.8)}
+.tile.recommend .num,.tile.recommend .suit{color:#fff}
+.tile.disabled{opacity:.25;cursor:not-allowed;transform:none!important}
+.tile.sm{width:30px;height:40px;margin:1px}.tile.sm .num{font-size:13px}.tile.sm .suit{font-size:9px}
+.suit-row{display:flex;gap:2px;margin:3px 0;justify-content:center}
+.hand-area{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;min-height:58px;padding:4px}
+.btn{display:inline-block;padding:8px 16px;border:none;border-radius:8px;font-size:15px;font-weight:bold;cursor:pointer;transition:all .15s;font-family:inherit;color:#fff}
+.btn-p{background:linear-gradient(145deg,#3498db,#2980b9)}
+.btn-s{background:linear-gradient(145deg,#27ae60,#219a52)}
+.btn-w{background:linear-gradient(145deg,#f39c12,#e67e22)}
+.btn-d{background:linear-gradient(145deg,#e74c3c,#c0392b)}
+.btn-g{background:linear-gradient(145deg,#7f8c8d,#6c7a7b)}
+.btn:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.screen{display:none}.screen.active{display:block}
+.modal-bg{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);z-index:100;justify-content:center;align-items:center}
+.modal-bg.active{display:flex}
+.modal{background:#1a4a2e;border-radius:12px;padding:16px;max-width:92%;max-height:80vh;overflow-y:auto}
+.modal-title{font-size:17px;text-align:center;margin-bottom:12px}
+.analysis{font-size:14px;line-height:1.8}
+.hl{color:#ffd700;font-weight:bold}
+.good{color:#2ecc71}.bad{color:#e74c3c}
+.meld-group{display:inline-flex;gap:1px;margin:0 3px;padding:2px;background:rgba(255,255,255,.1);border-radius:4px}
+.log{max-height:120px;overflow-y:auto;font-size:12px;color:#a8d8a8}
+.log-item{padding:2px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.badge{position:absolute;top:-4px;right:-4px;background:#e74c3c;color:#fff;border-radius:50%;width:16px;height:16px;font-size:10px;display:flex;align-items:center;justify-content:center}
+.tile-w{position:relative;display:inline-block}
+/* 玩家面板 */
+.player-panel{background:rgba(0,0,0,.15);border-radius:8px;padding:8px;margin:4px 0}
+.player-header{font-size:14px;font-weight:bold;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.player-header .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.p-color-1{background:#3498db}.p-color-2{background:#e67e22}.p-color-3{background:#9b59b6}
+.player-info{font-size:12px;color:#ccc;margin:2px 0}
+.player-tiles{display:flex;flex-wrap:wrap;gap:1px;min-height:24px;align-items:center}
+.discard-tile{display:inline-block;background:rgba(255,255,255,.12);border-radius:3px;padding:1px 4px;margin:1px;font-size:11px}
+/* 操作步骤 */
+.step-label{font-size:14px;color:#ffd700;margin-bottom:8px;text-align:center}
+.player-select{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.player-btn{padding:12px 20px;border:2px solid rgba(255,255,255,.3);border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font-size:16px;font-weight:bold;cursor:pointer;transition:all .15s;font-family:inherit}
+.player-btn:hover{border-color:#ffd700;background:rgba(255,215,0,.15)}
+.player-btn.active{border-color:#ffd700;background:rgba(255,215,0,.2)}
+.action-select{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+/* 提示横幅 */
+.tip-banner{background:linear-gradient(145deg,rgba(231,76,60,.2),rgba(241,196,15,.15));border:2px solid #f1c40f;border-radius:12px;padding:14px;margin:8px 0;text-align:center;animation:tipPulse 1.5s infinite}
+@keyframes tipPulse{0%,100%{border-color:#f1c40f;box-shadow:0 0 8px rgba(241,196,15,.3)}50%{border-color:#e74c3c;box-shadow:0 0 16px rgba(231,76,60,.4)}}
+.tip-text{font-size:17px;font-weight:bold;color:#ffd700;margin-bottom:10px}
+.tip-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.tip-btns .btn{padding:12px 28px;font-size:18px}
+/* 胜利 */
+.win-banner{background:linear-gradient(145deg,rgba(46,204,113,.2),rgba(241,196,15,.2));border:3px solid #2ecc71;border-radius:14px;padding:20px;margin:10px 0;text-align:center}
+.win-title{font-size:28px;color:#ffd700;margin-bottom:6px}
+.win-type{font-size:20px;color:#2ecc71;margin-bottom:12px}
+@media(max-width:380px){.tile{width:35px;height:46px}.tile .num{font-size:14px}.tile .suit{font-size:9px}}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>南充麻将指导</h1>
+
+<!-- 设置页 -->
+<div id="S-setup" class="screen active">
+<div class="section" style="text-align:center">
+<p style="font-size:18px;margin-bottom:16px">你是庄家吗？</p>
+<div class="btn-row" style="justify-content:center">
+<button class="btn btn-p" onclick="startGame(true)">是（庄家·14张）</button>
+<button class="btn btn-s" onclick="startGame(false)">否（闲家·13张）</button>
+</div>
+</div>
+</div>
+
+<!-- 选牌页 -->
+<div id="S-select" class="screen">
+<div class="section">
+<div class="section-title">选择手牌（还需 <span id="selRemain">13</span> 张）— 点击选牌，再点已选牌可移除</div>
+<div id="selGrid"></div>
+</div>
+<div class="section">
+<div class="section-title">已选手牌</div>
+<div id="selHand" class="hand-area"></div>
+</div>
+<div style="text-align:center;margin-top:8px">
+<button id="btnConfirm" class="btn btn-s" disabled onclick="confirmHand()">确认手牌</button>
+<button class="btn btn-g" onclick="clearSel()">清空重选</button>
+</div>
+</div>
+
+<!-- 游戏页 -->
+<div id="S-game" class="screen">
+<!-- 其他三家面板 -->
+<div id="playerPanels"></div>
+<!-- 我的副露 -->
+<div id="myMeldSec" class="section" style="display:none">
+<div class="section-title">我的副露</div>
+<div id="myMeldArea"></div>
+</div>
+<!-- 我的手牌 -->
+<div class="section">
+<div class="section-title" id="handTitle">我的手牌（玩家4）</div>
+<div id="handArea" class="hand-area"></div>
+</div>
+<!-- 分析 -->
+<div class="section">
+<div class="section-title">分析与建议</div>
+<div id="analysis" class="analysis"></div>
+</div>
+<!-- 操作区 -->
+<div class="section" id="actionSec">
+<div class="section-title">操作</div>
+<div id="actions"></div>
+</div>
+<!-- 记录 -->
+<div class="section">
+<div class="section-title">牌局记录 <span style="font-size:11px;color:#888;cursor:pointer" onclick="G.logs=[];renderLog()">清空</span></div>
+<div id="logArea" class="log"></div>
+</div>
+</div>
+</div>
+
+<!-- 弹窗 -->
+<div id="modal" class="modal-bg">
+<div class="modal">
+<div class="modal-title" id="modalTitle">选择牌</div>
+<div id="modalBody"></div>
+<div style="text-align:center;margin-top:12px">
+<button class="btn btn-g" onclick="closeModal()">取消</button>
+</div>
+</div>
+</div>
+
+<script>
+// ===== 常量 =====
+const NUM_CN=['一','二','三','四','五','六','七','八','九'];
+const SUIT_CN=['万','条','筒'];
+const SUIT_CLS=['wan','tiao','tong'];
+const tName=i=>NUM_CN[i%9]+SUIT_CN[~~(i/9)];
+const tSuit=i=>~~(i/9);
+const PNAMES=['玩家1','玩家2','玩家3','我(玩家4)'];
+const PCOLORS=['p-color-1','p-color-2','p-color-3'];
+
+// ===== 工具 =====
+function A27(){return new Array(27).fill(0)}
+function handArr(h){let a=[];for(let i=0;i<27;i++)for(let j=0;j<h[i];j++)a.push(i);return a}
+function handSum(h){return h.reduce((a,b)=>a+b,0)}
+
+// ===== 状态 =====
+let G={
+  isDealer:false, hand:A27(), melds:[], dead:A27(), logs:[],
+  phase:'setup', needDiscard:false, selCount:0, target:13,
+  players:[{melds:[],discards:[]},{melds:[],discards:[]},{melds:[],discards:[]}],
+  myDiscards:[],
+  // 提示状态
+  tipActions:[], tipTile:-1, tipFrom:''
+};
+
+// ===== 画面切换 =====
+function showS(n){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('S-'+n).classList.add('active')}
+
+// ===== 创建牌元素 =====
+function mkTile(idx,extra){
+  let d=document.createElement('div');
+  d.className='tile '+SUIT_CLS[tSuit(idx)]+(extra?' '+extra:'');
+  d.innerHTML=`<span class="num">${idx%9+1}</span><span class="suit">${SUIT_CN[tSuit(idx)]}</span>`;
+  d.dataset.idx=idx;return d;
+}
+
+// ===== 开始 =====
+function startGame(dealer){
+  G.isDealer=dealer;G.target=dealer?14:13;G.selCount=0;
+  G.hand=A27();G.dead=A27();G.melds=[];G.logs=[];G.myDiscards=[];
+  G.players=[{melds:[],discards:[]},{melds:[],discards:[]},{melds:[],discards:[]}];
+  G.tipActions=[];G.tipTile=-1;G.tipFrom='';
+  showS('select');renderSelGrid();renderSelHand();updSelRemain();
+}
+
+// ===== 选牌页 =====
+function renderSelGrid(){
+  let c=document.getElementById('selGrid');c.innerHTML='';
+  for(let s=0;s<3;s++){
+    let r=document.createElement('div');r.className='suit-row';
+    for(let n=0;n<9;n++){
+      let idx=s*9+n,w=document.createElement('div');w.className='tile-w';
+      let t=mkTile(idx);
+      if(G.hand[idx]>=4)t.classList.add('disabled');
+      t.onclick=()=>selTile(idx);w.appendChild(t);
+      if(G.hand[idx]>0){let b=document.createElement('div');b.className='badge';b.textContent=G.hand[idx];w.appendChild(b)}
+      r.appendChild(w);
+    }c.appendChild(r);
+  }
+}
+function renderSelHand(){
+  let c=document.getElementById('selHand');c.innerHTML='';
+  handArr(G.hand).forEach(idx=>{let t=mkTile(idx);t.onclick=()=>deselTile(idx);c.appendChild(t)});
+}
+function selTile(idx){if(G.selCount>=G.target||G.hand[idx]>=4)return;G.hand[idx]++;G.selCount++;renderSelGrid();renderSelHand();updSelRemain()}
+function deselTile(idx){if(G.hand[idx]<=0)return;G.hand[idx]--;G.selCount--;renderSelGrid();renderSelHand();updSelRemain()}
+function updSelRemain(){let r=G.target-G.selCount;document.getElementById('selRemain').textContent=r;document.getElementById('btnConfirm').disabled=r>0}
+function clearSel(){G.hand=A27();G.selCount=0;renderSelGrid();renderSelHand();updSelRemain()}
+
+// ===== 确认手牌 =====
+function confirmHand(){
+  showS('game');
+  log('开局：'+(G.isDealer?'庄家':'闲家'));
+  log('手牌：'+handArr(G.hand).map(tName).join(' '));
+  if(G.isDealer){G.needDiscard=true;G.phase='discard'}
+  else{G.needDiscard=false;G.phase='waiting'}
+  renderAll();
+}
+
+// ===== 全部渲染 =====
+function renderAll(){renderPlayers();renderMyMelds();renderHand();renderAnalysis();renderActions();renderLog()}
+
+// ===== 其他玩家面板 =====
+function renderPlayers(){
+  let c=document.getElementById('playerPanels');c.innerHTML='';
+  for(let p=0;p<3;p++){
+    let pl=G.players[p];
+    let panel=document.createElement('div');panel.className='player-panel';
+    // 头部
+    let hdr=document.createElement('div');hdr.className='player-header';
+    hdr.innerHTML=`<span class="dot ${PCOLORS[p]}"></span>${PNAMES[p]}`;
+    panel.appendChild(hdr);
+    // 副露
+    if(pl.melds.length){
+      let row=document.createElement('div');row.className='player-info';
+      row.innerHTML='副露：';
+      pl.melds.forEach(m=>{
+        let g=document.createElement('span');g.className='meld-group';
+        let cnt=m.type==='kong'?4:3;
+        for(let i=0;i<cnt;i++)g.appendChild(mkTile(m.tile,'sm'));
+        row.appendChild(g);
+      });
+      panel.appendChild(row);
+    }
+    // 出牌
+    if(pl.discards.length){
+      let row=document.createElement('div');row.className='player-info';
+      row.innerHTML='出牌：'+pl.discards.map(idx=>`<span class="discard-tile">${tName(idx)}</span>`).join('');
+      panel.appendChild(row);
+    }
+    c.appendChild(panel);
+  }
+}
+
+// ===== 我的副露 =====
+function renderMyMelds(){
+  let sec=document.getElementById('myMeldSec'),area=document.getElementById('myMeldArea');
+  if(!G.melds.length){sec.style.display='none';return}
+  sec.style.display='block';area.innerHTML='';
+  G.melds.forEach(m=>{
+    let g=document.createElement('span');g.className='meld-group';
+    let cnt=m.type==='kong'?4:3;
+    for(let i=0;i<cnt;i++)g.appendChild(mkTile(m.tile,'sm'));
+    area.appendChild(g);
+  });
+}
+
+// ===== 我的手牌 =====
+function renderHand(){
+  let c=document.getElementById('handArea'),title=document.getElementById('handTitle');
+  c.innerHTML='';
+  let tiles=handArr(G.hand);
+  let canDiscard=G.needDiscard&&G.phase!=='won';
+  let ana=canDiscard?analyzeHand():null;
+  let rec=ana?ana.bestDiscard:-1;
+  if(G.phase==='won'){title.textContent='我的手牌（玩家4）'}
+  else if(ana&&ana.shanten<=-1){title.textContent='自摸！点击下方胡牌（玩家4）'}
+  else if(canDiscard){title.textContent='我的手牌 — 点击打出（玩家4）'}
+  else{title.textContent='我的手牌（玩家4）'}
+  let marked=false;
+  tiles.forEach(idx=>{
+    let isRec=!marked&&idx===rec&&canDiscard&&ana&&ana.shanten>-1;
+    let t=mkTile(idx,isRec?'recommend':'');
+    if(isRec)marked=true;
+    if(canDiscard&&(!ana||ana.shanten>-1)){t.onclick=()=>doDiscard(idx);t.style.cursor='pointer'}
+    c.appendChild(t);
+  });
+}
+
+// ===== 分析 =====
+function renderAnalysis(){
+  let c=document.getElementById('analysis');
+  // 已胡牌
+  if(G.phase==='won'){
+    let ana=analyzeHand();
+    let wt=ana.winType||'';
+    c.innerHTML=`<div class="win-banner"><div class="win-title">胡牌！</div>`
+      +(wt?`<div class="win-type">${wt}</div>`:'')
+      +`<button class="btn btn-p" style="margin-top:8px" onclick="showS('setup')">再来一局</button></div>`;
+    return;
+  }
+  if(!G.needDiscard){
+    if(G.phase==='waiting'){
+      if(G.tipActions.length)c.innerHTML='<span class="hl">请在下方选择操作</span>';
+      else c.innerHTML='<span class="hl">等待中...</span> 请在下方选择玩家并记录操作';
+    }else c.innerHTML='';
+    return;
+  }
+  let ana=analyzeHand();
+  if(ana.shanten<=-1){
+    c.innerHTML='<span class="good" style="font-size:18px">自摸！请在下方点击胡牌</span>';
+    return;
+  }
+  let h=`向听数：<span class="hl">${ana.shanten}</span>`;
+  h+=ana.shanten===0?' <span class="good">（听牌！）</span>':`（距听牌还需${ana.shanten}步）`;
+  if(ana.reason)h+='<br>'+ana.reason;
+  if(ana.waitInfo)h+='<br>'+ana.waitInfo;
+  if(ana.specialInfo)h+='<br>'+ana.specialInfo;
+  c.innerHTML=h;
+}
+
+// ===== 操作区 =====
+function renderActions(){
+  let c=document.getElementById('actions');c.innerHTML='';
+  // 已胡牌
+  if(G.phase==='won')return;
+  // 自摸胡
+  if(G.needDiscard){
+    let ana=analyzeHand();
+    if(ana.shanten<=-1){
+      let ban=document.createElement('div');ban.className='tip-banner';
+      ban.innerHTML='<div class="tip-text">自摸！你可以胡牌！</div>';
+      let btns=document.createElement('div');btns.className='tip-btns';
+      let b1=document.createElement('button');b1.className='btn btn-s';b1.textContent='胡牌！';b1.onclick=declareWin;btns.appendChild(b1);
+      let b2=document.createElement('button');b2.className='btn btn-g';b2.textContent='不胡，继续';b2.onclick=()=>renderAll();btns.appendChild(b2);
+      ban.appendChild(btns);c.appendChild(ban);
+      c.insertAdjacentHTML('beforeend','<div class="step-label" style="margin-top:8px;font-size:12px;color:#aaa">或点击上方手牌打出一张</div>');
+      return;
+    }
+    c.innerHTML='<div class="step-label">请点击上方手牌打出一张</div>';return;
+  }
+  if(G.phase!=='waiting')return;
+
+  // 有提示（碰/杠/胡）
+  if(G.tipActions.length>0){
+    let ban=document.createElement('div');ban.className='tip-banner';
+    ban.innerHTML=`<div class="tip-text">${G.tipFrom} 打出了 ${tName(G.tipTile)}，你可以：</div>`;
+    let btns=document.createElement('div');btns.className='tip-btns';
+    G.tipActions.forEach(act=>{
+      let b=document.createElement('button');
+      if(act==='碰'){b.className='btn btn-w';b.textContent='碰！';b.onclick=tipPong}
+      else if(act==='杠'){b.className='btn btn-d';b.textContent='杠！';b.onclick=tipKong}
+      else if(act==='胡'){b.className='btn btn-s';b.textContent='胡！';b.onclick=tipHu}
+      btns.appendChild(b);
+    });
+    let skip=document.createElement('button');skip.className='btn btn-g';skip.textContent='跳过';
+    skip.onclick=()=>{G.tipActions=[];renderAll()};btns.appendChild(skip);
+    ban.appendChild(btns);c.appendChild(ban);
+    return;
+  }
+
+  // 正常：选玩家
+  c.innerHTML='<div class="step-label">下一个操作的是谁？</div>';
+  let row=document.createElement('div');row.className='player-select';
+  for(let p=0;p<4;p++){
+    let btn=document.createElement('button');btn.className='player-btn';
+    btn.textContent=p<3?PNAMES[p]:'我(玩家4)';
+    btn.onclick=()=>pickAction(p);row.appendChild(btn);
+  }
+  c.appendChild(row);
+}
+
+// 第二步：选操作
+function pickAction(playerIdx){
+  let c=document.getElementById('actions');c.innerHTML='';
+  let name=playerIdx<3?PNAMES[playerIdx]:'我(玩家4)';
+  c.innerHTML=`<div class="step-label">${name} 的操作是？</div>`;
+  let row=document.createElement('div');row.className='action-select';
+  if(playerIdx<3){
+    [{l:'摸牌出牌',cl:'btn-p',fn:()=>otherDraw(playerIdx)},
+     {l:'碰',cl:'btn-w',fn:()=>otherPong(playerIdx)},
+     {l:'杠',cl:'btn-d',fn:()=>otherKong(playerIdx)}]
+    .forEach(a=>{let b=document.createElement('button');b.className='btn '+a.cl;b.textContent=a.l;b.onclick=a.fn;row.appendChild(b)});
+  } else {
+    [{l:'摸牌',cl:'btn-p',fn:myDraw},
+     {l:'碰',cl:'btn-w',fn:myPong},
+     {l:'明杠',cl:'btn-d',fn:myExposedKong},
+     {l:'暗杠',cl:'btn-d',fn:myClosedKong},
+     {l:'加杠',cl:'btn-d',fn:myAddKong}]
+    .forEach(a=>{let b=document.createElement('button');b.className='btn '+a.cl;b.textContent=a.l;b.onclick=a.fn;row.appendChild(b)});
+  }
+  let back=document.createElement('button');back.className='btn btn-g';back.textContent='返回';
+  back.onclick=()=>renderActions();row.appendChild(back);
+  c.appendChild(row);
+}
+
+// ===== 提示操作 =====
+function tipPong(){
+  let idx=G.tipTile;
+  if(G.hand[idx]<2){alert('手中不足2张'+tName(idx));return}
+  G.hand[idx]-=2;G.melds.push({type:'pong',tile:idx});
+  G.needDiscard=true;G.phase='discard';G.tipActions=[];
+  log('我碰了：'+tName(idx));renderAll();
+}
+function tipKong(){
+  let idx=G.tipTile;
+  if(G.hand[idx]<3){alert('手中不足3张'+tName(idx));return}
+  G.hand[idx]-=3;G.melds.push({type:'kong',tile:idx});G.tipActions=[];
+  log('我明杠了：'+tName(idx));
+  modalPick('补牌：你摸到什么牌？',d=>{
+    G.hand[d]++;G.needDiscard=true;G.phase='discard';
+    log('补牌摸到：'+tName(d));renderAll();
+  });
+}
+function tipHu(){
+  let idx=G.tipTile;
+  G.hand[idx]++;G.tipActions=[];G.needDiscard=false;G.phase='won';
+  log('>>> 胡牌！'+G.tipFrom+'点炮：'+tName(idx));renderAll();
+}
+function declareWin(){
+  G.needDiscard=false;G.phase='won';
+  log('>>> 自摸胡牌！');renderAll();
+}
+
+// ===== 其他玩家：摸牌出牌 =====
+function otherDraw(p){
+  let name=PNAMES[p];
+  modalPick(name+'打出了什么牌？',idx=>{
+    G.dead[idx]++;
+    G.players[p].discards.push(idx);
+    log(name+'摸牌，打出：'+tName(idx));
+    checkCanAct(idx,name);
+    renderAll();
+  });
+}
+
+// ===== 其他玩家：碰 =====
+function otherPong(p){
+  let name=PNAMES[p];
+  modalPick(name+'碰了哪张牌？',idx=>{
+    G.dead[idx]+=2;
+    G.players[p].melds.push({type:'pong',tile:idx});
+    log(name+'碰了：'+tName(idx));
+    // 碰后出牌
+    modalPick(name+'碰后打出什么牌？',d=>{
+      G.dead[d]++;
+      G.players[p].discards.push(d);
+      log(name+'打出：'+tName(d));
+      checkCanAct(d,name);
+      renderAll();
+    });
+  });
+}
+
+// ===== 其他玩家：杠 =====
+function otherKong(p){
+  let name=PNAMES[p];
+  modalPick(name+'杠了哪张牌？',idx=>{
+    G.dead[idx]+=3;
+    G.players[p].melds.push({type:'kong',tile:idx});
+    log(name+'杠了：'+tName(idx));
+    // 杠后补牌出牌
+    modalPick(name+'杠后打出什么牌？',d=>{
+      G.dead[d]++;
+      G.players[p].discards.push(d);
+      log(name+'打出：'+tName(d));
+      checkCanAct(d,name);
+      renderAll();
+    });
+  });
+}
+
+// ===== 检查我能否碰/杠/胡某张牌 =====
+function checkCanAct(idx,fromName){
+  let tips=[];
+  if(G.hand[idx]>=2)tips.push('碰');
+  if(G.hand[idx]>=3)tips.push('杠');
+  G.hand[idx]++;
+  if(calcShanten(G.hand,G.melds.length)<=-1)tips.push('胡');
+  G.hand[idx]--;
+  G.tipActions=tips;G.tipTile=idx;G.tipFrom=fromName;
+  if(tips.length)log('>>> 提示：你可以 '+tips.join(' / ')+' '+tName(idx));
+}
+
+// ===== 我：摸牌 =====
+function myDraw(){
+  modalPick('你摸到了什么牌？',idx=>{
+    G.hand[idx]++;G.needDiscard=true;G.phase='discard';
+    log('我摸到：'+tName(idx));
+    let ana=analyzeHand();
+    if(ana.shanten<=-1)log('>>> 自摸胡牌！');
+    renderAll();
+  });
+}
+
+// ===== 我：碰 =====
+function myPong(){
+  modalPick('你要碰哪张牌？',idx=>{
+    if(G.hand[idx]<2){alert('手中不足2张'+tName(idx));return}
+    G.hand[idx]-=2;G.melds.push({type:'pong',tile:idx});
+    G.needDiscard=true;G.phase='discard';
+    log('我碰了：'+tName(idx));renderAll();
+  });
+}
+
+// ===== 我：明杠 =====
+function myExposedKong(){
+  modalPick('你要明杠哪张牌？',idx=>{
+    if(G.hand[idx]<3){alert('手中不足3张'+tName(idx));return}
+    G.hand[idx]-=3;G.melds.push({type:'kong',tile:idx});
+    log('我明杠了：'+tName(idx));
+    modalPick('补牌：你摸到什么牌？',d=>{
+      G.hand[d]++;G.needDiscard=true;G.phase='discard';
+      log('补牌摸到：'+tName(d));renderAll();
+    });
+  });
+}
+
+// ===== 我：暗杠 =====
+function myClosedKong(){
+  modalPick('你要暗杠哪张牌？',idx=>{
+    if(G.hand[idx]<4){alert('手中不足4张'+tName(idx));return}
+    G.hand[idx]-=4;G.melds.push({type:'kong',tile:idx});
+    log('我暗杠了：'+tName(idx));
+    modalPick('补牌：你摸到什么牌？',d=>{
+      G.hand[d]++;G.needDiscard=true;G.phase='discard';
+      log('补牌摸到：'+tName(d));renderAll();
+    });
+  });
+}
+
+// ===== 我：加杠 =====
+function myAddKong(){
+  modalPick('你要加杠哪张牌？',idx=>{
+    let pm=G.melds.find(m=>m.type==='pong'&&m.tile===idx);
+    if(!pm||G.hand[idx]<1){alert('无法加杠'+tName(idx));return}
+    G.hand[idx]--;pm.type='kong';
+    log('我加杠了：'+tName(idx));
+    modalPick('补牌：你摸到什么牌？',d=>{
+      G.hand[d]++;G.needDiscard=true;G.phase='discard';
+      log('补牌摸到：'+tName(d));renderAll();
+    });
+  });
+}
+
+// ===== 我打牌 =====
+function doDiscard(idx){
+  if(!G.needDiscard||G.hand[idx]<=0)return;
+  G.hand[idx]--;G.dead[idx]++;G.myDiscards.push(idx);
+  G.needDiscard=false;G.phase='waiting';
+  log('我打出：'+tName(idx));renderAll();
+}
+
+// ===== 日志 =====
+function renderLog(){
+  let c=document.getElementById('logArea');
+  c.innerHTML=G.logs.map(l=>'<div class="log-item">'+l+'</div>').join('');
+  c.scrollTop=c.scrollHeight;
+}
+function log(s){G.logs.push(s)}
+
+// ===== 弹窗选牌 =====
+let modalCb=null;
+function modalPick(title,cb){
+  modalCb=cb;
+  document.getElementById('modalTitle').textContent=title;
+  let c=document.getElementById('modalBody');c.innerHTML='';
+  for(let s=0;s<3;s++){
+    let r=document.createElement('div');r.className='suit-row';
+    for(let n=0;n<9;n++){
+      let idx=s*9+n,t=mkTile(idx);
+      let used=G.hand[idx]+G.dead[idx];
+      G.melds.forEach(m=>{if(m.tile===idx)used+=(m.type==='kong'?4:3)});
+      G.players.forEach(pl=>pl.melds.forEach(m=>{if(m.tile===idx)used+=(m.type==='kong'?4:3)}));
+      if(used>=4)t.classList.add('disabled');
+      t.onclick=()=>{if(used>=4)return;let fn=modalCb;closeModal();if(fn)fn(idx)};
+      r.appendChild(t);
+    }c.appendChild(r);
+  }
+  document.getElementById('modal').classList.add('active');
+}
+function closeModal(){document.getElementById('modal').classList.remove('active');modalCb=null}
+
+// ============================================================
+//                    向听数 & AI 分析
+// ============================================================
+
+// 标准手（4面子+1雀头）
+function calcShantenNormal(h,nm){
+  const tgt=4-nm,base=2*tgt;
+  let best=base;const w=h.slice();
+  function go(pos,mt,tt,jt){
+    let s=base-2*mt-tt-jt;if(s<best)best=s;
+    if(best<=-1)return;
+    let cap=2*(tgt-mt-tt)+(jt?0:1);if(s-cap>=best)return;
+    while(pos<27&&w[pos]===0)pos++;if(pos>=27)return;
+    let sn=~~(pos/9),nm2=pos%9;
+    if(w[pos]>=3&&mt+tt<tgt){w[pos]-=3;go(pos,mt+1,tt,jt);w[pos]+=3}
+    if(nm2<=6&&pos+2<(sn+1)*9&&w[pos+1]>=1&&w[pos+2]>=1&&mt+tt<tgt){w[pos]--;w[pos+1]--;w[pos+2]--;go(pos,mt+1,tt,jt);w[pos]++;w[pos+1]++;w[pos+2]++}
+    if(w[pos]>=2&&!jt){w[pos]-=2;go(pos,mt,tt,1);w[pos]+=2}
+    if(w[pos]>=2&&mt+tt<tgt){w[pos]-=2;go(pos,mt,tt+1,jt);w[pos]+=2}
+    if(nm2<=7&&pos+1<(sn+1)*9&&w[pos+1]>=1&&mt+tt<tgt){w[pos]--;w[pos+1]--;go(pos,mt,tt+1,jt);w[pos]++;w[pos+1]++}
+    if(nm2<=6&&pos+2<(sn+1)*9&&w[pos+2]>=1&&mt+tt<tgt){w[pos]--;w[pos+2]--;go(pos,mt,tt+1,jt);w[pos]++;w[pos+2]++}
+    go(pos+1,mt,tt,jt);
+  }
+  go(0,0,0,0);return best;
+}
+
+// 七对
+function calcShantenPairs(h){let p=0;for(let i=0;i<27;i++)if(h[i]>=2)p++;return 6-p}
+
+// 对对胡
+function calcShantenTrips(h,nm){
+  const tgt=4-nm;let t3=0,t2=0;
+  for(let i=0;i<27;i++){if(h[i]>=3)t3++;else if(h[i]>=2)t2++}
+  let m=Math.min(t3,tgt),ta=Math.min(t2,tgt-m);
+  let jt=(t3>m||(t2>ta))?1:0;
+  return 2*tgt-2*m-ta-jt;
+}
+
+// 综合
+function calcShanten(h,nm){
+  let a=calcShantenNormal(h,nm);
+  if(nm===0)a=Math.min(a,calcShantenPairs(h));
+  return a;
+}
+
+// 剩余可用张数
+function tileAvail(i){
+  let a=4-G.hand[i]-G.dead[i];
+  G.melds.forEach(m=>{if(m.tile===i)a-=(m.type==='kong'?4:3)});
+  G.players.forEach(pl=>pl.melds.forEach(m=>{if(m.tile===i)a-=(m.type==='kong'?4:3)}));
+  return Math.max(a,0);
+}
+
+// 各路线有效牌
+function countUsefulNormal(h,nm,curS){
+  let cnt=0;for(let i=0;i<27;i++){let a=tileAvail(i);if(a<=0)continue;
+  h[i]++;let ns=calcShantenNormal(h,nm);h[i]--;if(ns<curS)cnt+=a;}return cnt;
+}
+function countUsefulPairs(h,curS){
+  let cnt=0;for(let i=0;i<27;i++){let a=tileAvail(i);if(a<=0)continue;
+  h[i]++;let ns=calcShantenPairs(h);h[i]--;if(ns<curS)cnt+=a;}return cnt;
+}
+function countUsefulTrips(h,nm,curS){
+  let cnt=0;for(let i=0;i<27;i++){let a=tileAvail(i);if(a<=0)continue;
+  h[i]++;let ns=calcShantenTrips(h,nm);h[i]--;if(ns<curS)cnt+=a;}return cnt;
+}
+
+// 听牌等（综合）
+function findWaits(h,nm){
+  let w=[];for(let i=0;i<27;i++){let a=tileAvail(i);if(a<=0)continue;
+  h[i]++;if(calcShanten(h,nm)<=-1)w.push({tile:i,cnt:a});h[i]--;}return w;
+}
+
+// 赢法
+function detectWinType(h,nm){
+  let t=[];
+  if(nm===0){let p=0;for(let i=0;i<27;i++)if(h[i]>=2)p++;if(p>=7)t.push('暗七对')}
+  let suits=[0,0,0];for(let i=0;i<27;i++)if(h[i]>0)suits[tSuit(i)]+=h[i];
+  G.melds.forEach(m=>suits[tSuit(m.tile)]+=(m.type==='kong'?4:3));
+  if(suits.filter(x=>x>0).length===1)t.push('清一色');
+  if(calcShantenTrips(h,nm)<=-1)t.push('四大对');
+  return t.length?t.join(' + '):'';
+}
+
+// 清一色距离
+function qysDistance(h,nm){
+  let suits=[0,0,0];for(let i=0;i<27;i++)suits[tSuit(i)]+=h[i];
+  G.melds.forEach(m=>suits[tSuit(m.tile)]+=(m.type==='kong'?4:3));
+  let mx=Math.max(...suits),mi=suits.indexOf(mx);
+  return{suit:mi,off:suits.reduce((a,b)=>a+b,0)-mx};
+}
+
+// ============ 多路线策略分析引擎 ============
+function analyzeHand(){
+  let h=G.hand,nm=G.melds.length;
+  let cur=calcShanten(h,nm);
+  if(cur<=-1)return{shanten:-1,winType:detectWinType(h,nm),bestDiscard:-1,reason:''};
+  if(!G.needDiscard)return{shanten:cur,bestDiscard:-1,reason:'',waitInfo:'',specialInfo:''};
+
+  let hasMelds=nm>0;
+  // 当前各路线向听
+  let curNSh=calcShantenNormal(h,nm);
+  let curPSh=!hasMelds?calcShantenPairs(h):99;
+  let curTSh=calcShantenTrips(h,nm);
+  let curQys=qysDistance(h,nm);
+
+  // 对每张牌评估所有路线
+  let items=[];
+  for(let i=0;i<27;i++){
+    if(h[i]<=0)continue;
+    h[i]--;
+    let nSh=calcShantenNormal(h,nm);
+    let pSh=!hasMelds?calcShantenPairs(h):99;
+    let tSh=calcShantenTrips(h,nm);
+    let nU=countUsefulNormal(h,nm,nSh);
+    let pU=!hasMelds?countUsefulPairs(h,pSh):0;
+    let tU=countUsefulTrips(h,nm,tSh);
+    h[i]++;
+    items.push({t:i, nSh,pSh,tSh, nU,pU,tU});
+  }
+
+  // ====== 选出每条路线的最佳出牌 ======
+  function pickBest(arr,shKey,uKey){
+    let b=null;
+    arr.forEach(x=>{
+      let sc=-x[shKey]*10000+x[uKey];
+      if(!b||sc>b.sc){b={...x,sc};}
+    });
+    return b;
+  }
+  let bestN=pickBest(items,'nSh','nU');
+  let bestP=!hasMelds?pickBest(items,'pSh','pU'):null;
+  let bestT=pickBest(items,'tSh','tU');
+
+  // ====== 策略评分：决定推荐哪条路线 ======
+  // 基础分 = -向听*1000 + 有效牌 + 特殊番型加成
+  function pathScore(sh,u,bonus){return -sh*1000+u+bonus}
+  let routes=[];
+  if(bestN)routes.push({name:'普通',tile:bestN.t,sh:bestN.nSh,u:bestN.nU,
+    score:pathScore(bestN.nSh,bestN.nU,0)});
+  if(bestP&&bestP.pSh<=4)routes.push({name:'暗七对',tile:bestP.t,sh:bestP.pSh,u:bestP.pU,
+    score:pathScore(bestP.pSh,bestP.pU,bestP.pSh<=2?400:200)});
+  if(bestT&&bestT.tSh<=3)routes.push({name:'四大对',tile:bestT.t,sh:bestT.tSh,u:bestT.tU,
+    score:pathScore(bestT.tSh,bestT.tU,bestT.tSh<=2?300:150)});
+  if(curQys.off<=4){
+    // 清一色：按普通向听但给加成
+    let qSuit=curQys.suit;
+    // 找最佳出牌：优先打非目标花色
+    let qBest=null;
+    items.forEach(x=>{
+      let isOff=tSuit(x.t)!==qSuit;
+      let sc=-x.nSh*10000+x.nU+(isOff?5000:0);
+      if(!qBest||sc>qBest.sc)qBest={...x,sc};
+    });
+    if(qBest)routes.push({name:'清一色('+SUIT_CN[qSuit]+')',tile:qBest.t,
+      sh:curQys.off,u:qBest.nU,score:pathScore(curQys.off,qBest.nU,curQys.off<=2?500:200)});
+  }
+
+  routes.sort((a,b)=>b.score-a.score);
+  let primary=routes[0];
+  let best=primary.tile;
+
+  // ====== 构建推荐文案 ======
+  let reason='';
+  // 推荐路线
+  if(routes.length>1&&primary.name!=='普通'){
+    reason+=`<span class="good">推荐路线：${primary.name}</span>（向听${primary.sh}，有效牌${primary.u}张）<br>`;
+  }
+  reason+=`建议打：<span class="hl" style="font-size:18px">${tName(best)}</span>`;
+  // 解释为什么
+  let bi=items.find(x=>x.t===best);
+  if(primary.name==='暗七对'){
+    reason+=bi.pSh===0?' → <span class="good">听牌！</span>':'（保持对子，专注暗七对）';
+    reason+=`<br>暗七对向听：${bi.pSh}，有效牌${bi.pU}张`;
+  } else if(primary.name==='四大对'){
+    reason+=bi.tSh===0?' → <span class="good">听牌！</span>':'（保留刻子/对子）';
+    reason+=`<br>四大对向听：${bi.tSh}，有效牌${bi.tU}张`;
+  } else if(primary.name.startsWith('清一色')){
+    reason+=tSuit(best)!==curQys.suit?'（打掉杂色牌）':'';
+    reason+=`<br>清一色差${curQys.off}张杂牌`;
+  } else {
+    reason+=bi.nSh===0?' → <span class="good">听牌！</span>':'';
+    reason+=`<br>普通向听：${bi.nSh}，有效牌${bi.nU}张`;
+  }
+
+  // 备选路线
+  let altRoutes=routes.filter(r=>r.tile!==best).slice(0,2);
+  if(altRoutes.length){
+    reason+='<br><span style="color:#aaa">其他路线：'+altRoutes.map(r=>
+      `${r.name}→打${tName(r.tile)}(向听${r.sh},${r.u}张)`
+    ).join('；')+'</span>';
+  }
+
+  // 同路线备选牌
+  let samePath=items.filter(x=>x.t!==best);
+  if(primary.name==='暗七对'){
+    samePath.sort((a,b)=>(-a.pSh*10000+a.pU)-(-b.pSh*10000+b.pU));
+  }else{
+    samePath.sort((a,b)=>(-a.nSh*10000+a.nU)-(-b.nSh*10000+b.nU));
+  }
+  let alts=samePath.filter(x=>{
+    if(primary.name==='暗七对')return x.pSh===bi.pSh;
+    return x.nSh===bi.nSh;
+  }).slice(0,3);
+  if(alts.length){
+    reason+='<br>同路线备选：'+alts.map(x=>{
+      if(primary.name==='暗七对')return tName(x.t)+'('+x.pU+'张)';
+      return tName(x.t)+'('+x.nU+'张)';
+    }).join('、');
+  }
+
+  // 听牌等待
+  let waitInfo='';
+  let bestItem=items.find(x=>x.t===best);
+  let minSh=Math.min(bestItem.nSh,bestItem.pSh,bestItem.tSh);
+  if(minSh===0){
+    h[best]--;let w=findWaits(h,nm);h[best]++;
+    if(w.length){let wc=w.reduce((a,x)=>a+x.cnt,0);
+      waitInfo='听牌等：'+w.map(x=>tName(x.tile)+'×'+x.cnt).join(' ')+'，共'+wc+'张';}
+  }
+
+  // 各路线总览
+  let specialInfo='<span style="color:#888;font-size:12px">路线总览：';
+  specialInfo+=`普通(${curNSh})`;
+  if(!hasMelds)specialInfo+=` | 暗七对(${curPSh})`;
+  specialInfo+=` | 四大对(${curTSh})`;
+  if(curQys.off<=5)specialInfo+=` | 清一色-差${curQys.off}张`;
+  specialInfo+='</span>';
+
+  return{shanten:cur,bestDiscard:best,reason,waitInfo,specialInfo};
+}
+// ===== PWA 注册 =====
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
